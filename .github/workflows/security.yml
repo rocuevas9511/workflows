@@ -43,16 +43,11 @@ jobs:
           SEMGREP_ERROR: ${{ inputs.semgrep-error }}
           SEMGREP_EXCLUDE_RULES: ${{ inputs.semgrep-exclude-rules }}
         run: |
-          args=(
-            scan
-            --config p/default
-            --config p/owasp-top-ten
-            --metrics=off
-          )
+          set -- scan --config p/default --config p/owasp-top-ten --metrics=off
           if [ "$SEMGREP_ERROR" = "true" ]; then
-            args+=(--error)
+            set -- "$@" --error
           fi
           for rule in $SEMGREP_EXCLUDE_RULES; do
-            args+=(--exclude-rule "$rule")
+            set -- "$@" --exclude-rule "$rule"
           done
-          semgrep "${args[@]}"
+          exec semgrep "$@"
