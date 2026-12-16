@@ -30,4 +30,4 @@ Optional inputs:
 
 ## Updating pinned digests
 
-Update `actions/checkout`, `ghcr.io/gitleaks/gitleaks`, and `semgrep/semgrep` digests in `.github/workflows/security.yml`, verify with `uvx zizmor .github/workflows`, commit, and update the `v1` tag / caller SHA.
+Update `actions/checkout`, `ghcr.io/gitleaks/gitleaks`, and `mirror.gcr.io/semgrep/semgrep` digests in `.github/workflows/security.yml`, verify with `uvx zizmor .github/workflows`, commit, and update the `v1` tag / caller SHA.
