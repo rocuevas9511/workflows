@@ -36,4 +36,4 @@ jobs:
           /tmp/actionlint
 
   smoke:
-    uses: $/.github/workflows/security.yml
+    uses: ./.github/workflows/security.yml # zizmor: ignore[self-repository]
