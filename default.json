@@ -1,0 +1,17 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "GitHub Actions SHA-pinning preset with auto-merge for rocuevas9511/workflows",
+  "enabledManagers": ["github-actions"],
+  "extends": ["helpers:pinGitHubActionDigests"],
+  "platformAutomerge": true,
+  "automergeStrategy": "squash",
+  "packageRules": [
+    {
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["rocuevas9511/workflows"],
+      "automerge": true,
+      "automergeType": "pr",
+      "commitMessagePrefix": "ci:"
+    }
+  ]
+}

@@ -28,6 +28,17 @@ Optional inputs:
 - `semgrep-error` (`boolean`, default `true`): set `false` to run Semgrep in report-only mode while cleaning up existing findings.
 - `semgrep-exclude-rules` (`string`, default `""`): space-separated Semgrep rule IDs to exclude.
 
+## Renovate Preset (`default.json`)
+
+Caller repos can inherit this repo's shared Renovate preset to keep GitHub Actions SHA-pinned and auto-merge `rocuevas9511/workflows` bumps once CI passes:
+
+```json
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>rocuevas9511/workflows"]
+}
+```
+
 ## Updating pinned digests
 
-Update `actions/checkout`, `ghcr.io/gitleaks/gitleaks`, and `mirror.gcr.io/semgrep/semgrep` digests in `.github/workflows/security.yml`, verify with `uvx zizmor .github/workflows`, commit, and update the `v1` tag / caller SHA.
+Open a PR updating `actions/checkout`, `ghcr.io/gitleaks/gitleaks`, or `mirror.gcr.io/semgrep/semgrep` digests in `.github/workflows/security.yml`. `validate.yml` runs `zizmor`, `actionlint`, and a live smoke test of `security.yml` before merge. After merging to `main`, move the `v1` tag (`git tag -f v1 && git push origin +refs/tags/v1:refs/tags/v1`); Renovate will roll out the new SHA to caller repos automatically.
