@@ -4,7 +4,7 @@ Central **public** repository of reusable GitHub Actions workflows (`workflow_ca
 
 ## Reusable Security Workflow (`security.yml`)
 
-Runs Gitleaks (full git history, redacted) and Semgrep CE (`p/default` + `p/owasp-top-ten`, OSS, no login).
+Runs Gitleaks (full git history, redacted) and Semgrep CE (`p/default` + `p/owasp-top-ten`, OSS, no login). Both scans run in a single job (`scan`) on one runner.
 
 ### Caller template (`.github/workflows/security.yml`)
 
@@ -12,12 +12,17 @@ Runs Gitleaks (full git history, redacted) and Semgrep CE (`p/default` + `p/owas
 name: Security (Gitleaks + Semgrep CE)
 
 on:
-  push:
-    branches: [main, master]
   pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   security:
