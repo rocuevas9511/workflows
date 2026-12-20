@@ -18,7 +18,8 @@ permissions:
   contents: read
 
 jobs:
-  gitleaks:
+  scan:
+    name: Gitleaks + Semgrep CE
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -29,20 +30,12 @@ jobs:
         uses: docker://ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
         with:
           args: git --no-banner --redact --verbose .
-
-  semgrep-ce:
-    runs-on: ubuntu-latest
-    container:
-      image: mirror.gcr.io/semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
       - name: Run Semgrep CE (OSS, no login)
         env:
           SEMGREP_ERROR: ${{ inputs.semgrep-error }}
           SEMGREP_EXCLUDE_RULES: ${{ inputs.semgrep-exclude-rules }}
         run: |
+          set -eu
           set -- scan --config p/default --config p/owasp-top-ten --metrics=off
           if [ "$SEMGREP_ERROR" = "true" ]; then
             set -- "$@" --error
@@ -50,4 +43,4 @@ jobs:
           for rule in $SEMGREP_EXCLUDE_RULES; do
             set -- "$@" --exclude-rule "$rule"
           done
-          exec semgrep "$@"
+          docker run --rm -v "${GITHUB_WORKSPACE}:/src:ro" -w /src mirror.gcr.io/semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40 semgrep "$@"
