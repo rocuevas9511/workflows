@@ -1,0 +1,72 @@
+name: Lint (ruff + biome)
+
+on:
+  workflow_call:
+    inputs:
+      lint-error:
+        description: "Fail the job when the narrow lint gate reports findings"
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: ruff + biome
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LINT_ERROR: ${{ inputs.lint-error }}
+      RUFF_IMAGE: ghcr.io/astral-sh/ruff:0.17.7@sha256:4f73d03f5f22c169f1f2231c6e57f2122e2cd3d7079d2dcd373dd56ee8601e99
+      BIOME_URL: https://github.com/biomejs/biome/releases/download/%40biomejs/biome%402.6.11/biome-linux-x64
+      BIOME_SHA256: c94c3ec02725db5bbeef2904990238f0321e8ba7c6a9f98b94f294719b0d3173
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Ruff (Python)
+        run: |
+          set -euo pipefail
+          if [ -z "$(git ls-files '*.py')" ]; then
+            echo "No Python files; skipping."
+            exit 0
+          fi
+          ruff() { docker run --rm -v "${PWD}:/src:ro" -w /src "$RUFF_IMAGE" check --no-cache "$@" .; }
+          {
+            echo "### ruff, report-only (B, C4, SIM, UP)"
+            echo '```'
+            ruff --select B,C4,SIM,UP --exit-zero --statistics
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          rc=0
+          ruff --select E9,F,RUF100,PGH003,PGH004 --output-format concise || rc=$?
+          # 1 = findings; anything higher is a tool failure and always fails the job.
+          if [ "$rc" -eq 1 ] && [ "$LINT_ERROR" != "true" ]; then rc=0; fi
+          exit "$rc"
+
+      - name: Biome (TypeScript/JavaScript)
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          if [ -z "$(git ls-files '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs')" ]; then
+            echo "No TS/JS files; skipping."
+            exit 0
+          fi
+          bin="$(mktemp -d)/biome"
+          curl -fsSL --retry 3 "$BIOME_URL" -o "$bin"
+          echo "${BIOME_SHA256}  ${bin}" | sha256sum -c -
+          chmod +x "$bin"
+          {
+            echo "### biome, report-only (recommended rules)"
+            echo '```'
+            "$bin" lint --max-diagnostics=none --reporter=summary --colors=off . 2>&1 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          rc=0
+          "$bin" lint --only=correctness/noUnusedImports --only=correctness/noUnusedVariables \
+            --error-on-warnings --files-max-size=10485760 --max-diagnostics=200 --colors=off . || rc=$?
+          if [ "$LINT_ERROR" != "true" ]; then rc=0; fi
+          exit "$rc"
