@@ -37,3 +37,6 @@ jobs:
 
   smoke:
     uses: ./.github/workflows/security.yml # zizmor: ignore[self-repository]
+
+  smoke-lint:
+    uses: ./.github/workflows/lint.yml # zizmor: ignore[self-repository]
